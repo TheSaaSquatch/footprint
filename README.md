@@ -33,6 +33,7 @@ Previews and agents never get a copy of production's data. Each PR's database is
 3. **Connect them:** use [Neon's Vercel integration](https://neon.com/docs/guides/vercel-managed-integration). Select Production and Preview, and turn on a database branch for Preview. Leave Development off. In the integration's settings, check that the **Production branch** is `production`, not `sample`.
 4. **Production guard:** in Vercel, set `PRODUCTION_DATABASE_HOST` for Preview to the production database's host name. Previews stop with a clear message if this is missing, or if they are given the production database.
 5. **Clean-up:** in GitHub, add the Actions variable `NEON_PROJECT_ID` and the secret `NEON_API_KEY`. Closing a PR then deletes its `preview/<git branch>` database.
+6. **Merge blocking:** in GitHub, add a ruleset for `main` that requires a pull request and the `verify` status check. Private repos need a paid GitHub plan for this.
 
 Production labels its own database each time it deploys. If a preview is ever given a copy of production, it finds that label and the build stops.
 
