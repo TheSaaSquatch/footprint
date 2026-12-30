@@ -2,21 +2,50 @@
 
 A repo template for starting new apps that are built mostly by coding agents. It sets one way to do each job, and gives agents the tools to prove their work.
 
-> **Status: planned, not built yet.** Versions were checked on 30 December 2026. UI SDK, Oxlint, Oxfmt and the official `tsc` are decided. Everything else is the current plan and can still change.
+> **Status: milestone 1 is built.** The first page, the checks and the database connection exist. Sign-in, UI SDK, email, PostHog, Turnstile and the skills are still planned and can change. Versions were checked on 30 December 2026.
+
+## Start working
+
+You need Node 24, pnpm and a Postgres database, either local or a Neon development branch.
+
+```sh
+cp .env.example .env.local   # then set DATABASE_URL
+pnpm install
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+| Command            | What it does                                                        |
+| ------------------ | ------------------------------------------------------------------- |
+| `pnpm verify`      | Runs every check. GitHub Actions runs the same command on every PR. |
+| `pnpm format`      | Fixes formatting                                                    |
+| `pnpm db:generate` | Creates a migration after `db/schema.ts` changes                    |
+| `pnpm db:migrate`  | Applies migrations                                                  |
+| `pnpm db:seed`     | Replaces the sample data. It refuses to run on production.          |
+
+## Set up hosting
+
+1. **Vercel:** import this repo as a project. Vercel runs the `vercel-build` script, which applies migrations before it builds.
+2. **Neon:** create a project and connect it to the Vercel project with [Neon's Vercel integration](https://neon.com/docs/guides/vercel-managed-integration). Select Production and Preview, and turn on a database branch for Preview. Leave Development off.
+3. **Production guard:** in Vercel, set `PRODUCTION_DATABASE_HOST` for Preview to the production database's host name. Previews stop with a clear message if this is missing, or if they are given the production database.
+4. **Clean-up:** in GitHub, add the Actions variable `NEON_PROJECT_ID` and the secret `NEON_API_KEY`. Closing a PR then deletes its `preview/<git branch>` database.
+
+To host it elsewhere, set `APP_ENV` to `production` or `preview`, and run `pnpm db:migrate` before `pnpm build`.
 
 ## Stack
 
-| Job | Choice |
-| --- | --- |
-| Framework | Next.js 16.5.3 with Cache Components on, and TypeScript 7 |
-| Hosting | Vercel, with the code kept portable. Rondo is the exception and stays on free hosting. |
-| Database | Neon with Drizzle 0.45 |
-| Sign-in | Neon's managed Better Auth with email OTP |
-| Changing data | Server Actions through one shared `next-safe-action` wrapper, with Zod |
-| UI | UI SDK and Tailwind 4. UI SDK is in beta, so pin the version and keep it in one components folder. |
-| Email | Resend with React Email |
-| Analytics, errors and feature flags | PostHog |
-| Bot protection | Cloudflare Turnstile, plus rate limits stored in Postgres |
+| Job                                 | Choice                                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Framework                           | Next.js 16.5.3 with Cache Components on, and TypeScript 7                                          |
+| Hosting                             | Vercel, with the code kept portable. Rondo is the exception and stays on free hosting.             |
+| Database                            | Neon with Drizzle 0.45                                                                             |
+| Sign-in                             | Neon's managed Better Auth with email OTP                                                          |
+| Changing data                       | Server Actions through one shared `next-safe-action` wrapper, with Zod                             |
+| UI                                  | UI SDK and Tailwind 4. UI SDK is in beta, so pin the version and keep it in one components folder. |
+| Email                               | Resend with React Email                                                                            |
+| Analytics, errors and feature flags | PostHog                                                                                            |
+| Bot protection                      | Cloudflare Turnstile, plus rate limits stored in Postgres                                          |
 
 PostHog, Turnstile and Resend should switch off cleanly when their keys are missing, so people running their own copy don't need extra accounts.
 

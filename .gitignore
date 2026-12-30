@@ -1,0 +1,12 @@
+node_modules/
+.next/
+coverage/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+*.log
+
+# Secrets. Only the example file is committed.
+.env*
+!.env.example

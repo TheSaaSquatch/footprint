@@ -1,0 +1,34 @@
+name: Delete Neon branch
+
+# Neon's Vercel integration creates preview/<git branch> for each preview, but
+# doesn't delete it when the PR closes.
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete:
+    # Skipped until Neon is set up, and for forks, which can't read secrets.
+    if: vars.NEON_PROJECT_ID != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      BRANCHES_URL: https://console.neon.tech/api/v2/projects/${{ vars.NEON_PROJECT_ID }}/branches
+      # The prefix means this can never match the production branch.
+      BRANCH_NAME: preview/${{ github.head_ref }}
+    steps:
+      - name: Delete the preview database branch
+        run: |
+          set -euo pipefail
+          auth="Authorization: Bearer $NEON_API_KEY"
+          id=$(curl -fsS --get -H "$auth" --data-urlencode "search=$BRANCH_NAME" -d limit=100 "$BRANCHES_URL" |
+            jq -r --arg name "$BRANCH_NAME" '.branches[] | select(.name == $name) | .id')
+          if [ -z "$id" ]; then
+            echo "No Neon branch named $BRANCH_NAME, so there is nothing to delete."
+            exit 0
+          fi
+          curl -fsS -X DELETE -H "$auth" "$BRANCHES_URL/$id" > /dev/null
+          echo "Deleted $BRANCH_NAME."
