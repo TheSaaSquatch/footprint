@@ -1,5 +1,6 @@
 import { getEnv } from "@/lib/env";
 import { createDb } from "./client";
+import { checkProductionMarker } from "./production-marker";
 import { stackItems } from "./schema";
 
 const SAMPLE_ITEMS = [
@@ -16,6 +17,7 @@ if (env.APP_ENV === "production") {
 const { db, pool } = createDb(env.DATABASE_URL);
 
 try {
+  await checkProductionMarker(db, env.APP_ENV);
   // Replacing every row means each run ends with exactly the same data.
   await db.transaction(async (tx) => {
     await tx.delete(stackItems);

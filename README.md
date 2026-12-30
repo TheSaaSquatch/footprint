@@ -26,10 +26,15 @@ pnpm dev
 
 ## Set up hosting
 
-1. **Vercel:** import this repo as a project. Vercel runs the `vercel-build` script, which applies migrations before it builds.
-2. **Neon:** create a project and connect it to the Vercel project with [Neon's Vercel integration](https://neon.com/docs/guides/vercel-managed-integration). Select Production and Preview, and turn on a database branch for Preview. Leave Development off.
-3. **Production guard:** in Vercel, set `PRODUCTION_DATABASE_HOST` for Preview to the production database's host name. Previews stop with a clear message if this is missing, or if they are given the production database.
-4. **Clean-up:** in GitHub, add the Actions variable `NEON_PROJECT_ID` and the secret `NEON_API_KEY`. Closing a PR then deletes its `preview/<git branch>` database.
+Previews and agents never get a copy of production's data. Each PR's database is copied from an empty `sample` branch, then filled by `pnpm db:seed`.
+
+1. **Vercel:** import this repo as a project. Vercel runs the `vercel-build` script, which applies migrations before it builds. On previews it also replaces the sample data, so every push starts from the same data.
+2. **Neon:** create a project. Before anything is deployed, create a branch called `sample` from the empty `production` branch, and set `sample` as the project's default branch. Neon always copies previews from the default branch.
+3. **Connect them:** use [Neon's Vercel integration](https://neon.com/docs/guides/vercel-managed-integration). Select Production and Preview, and turn on a database branch for Preview. Leave Development off. In the integration's settings, check that the **Production branch** is `production`, not `sample`.
+4. **Production guard:** in Vercel, set `PRODUCTION_DATABASE_HOST` for Preview to the production database's host name. Previews stop with a clear message if this is missing, or if they are given the production database.
+5. **Clean-up:** in GitHub, add the Actions variable `NEON_PROJECT_ID` and the secret `NEON_API_KEY`. Closing a PR then deletes its `preview/<git branch>` database.
+
+Production labels its own database each time it deploys. If a preview is ever given a copy of production, it finds that label and the build stops.
 
 To host it elsewhere, set `APP_ENV` to `production` or `preview`, and run `pnpm db:migrate` before `pnpm build`.
 
